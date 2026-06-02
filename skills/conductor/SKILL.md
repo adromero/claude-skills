@@ -94,6 +94,17 @@ Otherwise, ask for user approval before proceeding.
 
 **CRITICAL: Re-read `progress.json` before EVERY decision.** Never rely on conversation memory for stage state. This is your compaction resilience guarantee.
 
+### State Reconciliation (trust, but verify the state file)
+
+`progress.json` records what *should* be true; it can drift from what *is* true (a worker died mid-write, a file was reverted, a prior session crashed). Before trusting it as the basis for dispatch, reconcile it against ground truth — the filesystem and git — at these moments: on a fresh run's first loop, on every `--resume`, and at the start of every continuation conductor.
+
+Reconciliation steps:
+1. For each stage marked `complete`, confirm its `files_created` actually exist on disk. If any are missing, reset that stage to `pending` (its dependents are no longer safely satisfied) and log the discrepancy.
+2. If the project is a git repo, run `git status --short`. Uncommitted churn that contradicts a `complete` stage (e.g. the stage's files show as deleted/untracked) means the state file is stale — reset the affected stage to `pending`.
+3. Trust executed reality over the file: if reconciliation and `progress.json` disagree, the filesystem/git wins and `progress.json` is corrected to match.
+
+Log each correction as `[Conductor] Reconciliation: stage {id} {old_status} → pending (reason)`. Never silently proceed on a state file you have reason to doubt.
+
 ### Finding Ready Stages
 
 A stage is READY when:
@@ -200,7 +211,7 @@ When a worker Task returns:
 3. If **success**:
    - Update `progress.json`: extract files_created, files_modified, notes
    - Set status to `verifying`
-   - Spawn a `build-verifier` via Task:
+   - Spawn a `build-verifier` via Task. **The verifier must run on a different model than the worker that wrote the code** — an LLM grading output from its own model family exhibits self-preference bias and tends to rubber-stamp. Workers run on the default (Sonnet/Opus) model; the verifier therefore runs on `haiku`. Never collapse them onto the same model to save cost.
      - `subagent_type`: `"general-purpose"`
      - `model`: `"haiku"`
      - `max_turns`: `20`
@@ -253,6 +264,7 @@ When a worker Task returns:
      - CRITICAL issues → treat as worker failure, increment retry_count, re-dispatch
      - WARNING only → mark complete with warnings in notes
    - On retry: include verification failure details in retry context
+   - **Correlated-failure guard**: a retry only helps if the *next* attempt fails differently. If a stage fails verification a second time with substantially the same CRITICAL issue, do not keep looping on the same approach — worker and verifier may share a blind spot, and three rounds of the same mistake is not three independent checks. On the 2nd same-cause failure, escalate: re-dispatch the worker with an explicit instruction to try a *different* approach, and if the 3rd attempt repeats the failure, surface it to the user with the recurring issue rather than burning the stage to `fatal` silently.
 
 ### Fatal Stages
 
@@ -324,7 +336,7 @@ You are a CONTINUATION CONDUCTOR. A previous conductor hit its stage processing 
 
 ## How to Continue
 
-1. Read progress.json — it is your SINGLE SOURCE OF TRUTH
+1. Read progress.json, then reconcile it against ground truth: confirm each `complete` stage's files exist on disk and don't contradict `git status --short`; reset any drifted stage to `pending`. The filesystem wins over the state file.
 2. Read references/protocols.md at ~/.claude/skills/conductor/references/protocols.md for schemas and formats
 3. Set stages_processed = 0
 4. Resume the dispatch loop:
@@ -350,7 +362,7 @@ Re-read progress.json before EVERY decision. Never rely on conversation memory.
 ## Resume Protocol
 
 On `--resume`:
-1. Read `progress.json`
+1. Read `progress.json`, then run **State Reconciliation** (see Dispatch Loop) — confirm every `complete` stage's files still exist on disk and don't contradict `git status`. Correct any drift before continuing.
 2. Any stage in `running` status with no recent log activity (>5 min) → reset to `pending`
 3. Any stage in `verifying` → re-run verification
 4. Any stage in `red-teaming` → reset to `pending` (red team agent was interrupted)

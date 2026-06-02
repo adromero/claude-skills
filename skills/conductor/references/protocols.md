@@ -209,8 +209,8 @@ Modified: {files_modified list}
 2. Check every file exists
 3. Read every file and verify expected structures
 4. Run syntax checks (python3 -m py_compile for .py files)
-5. Run test commands from the stage spec
-6. Return structured result
+5. Run the stage's test commands AND at least one adversarial/counterexample input against the primary deliverable
+6. Return a structured result. PASS requires executed evidence (command + exit code + output excerpt) for every passed check; if nothing executable could be run, return FAIL with `no executable verification possible`. Do not pass a stage on inspection alone.
 ```
 
 ## Red Team Prompt Template
@@ -351,6 +351,9 @@ ATTEMPTED_FIX: description of fix attempts
 VERIFICATION: PASS
 CHECKS_RUN: 5
 CHECKS_PASSED: 5
+EVIDENCE:
+- `python -c "from brainstem.collector import collect; print(collect())"` → exit 0: {'cpu': 0.1, 'mem': 0.4}
+- `python -c "from brainstem.collector import collect; collect(source=None)"` → exit 0: raised ValueError as documented
 ISSUES: none
 ```
 
@@ -359,6 +362,8 @@ ISSUES: none
 VERIFICATION: FAIL
 CHECKS_RUN: 5
 CHECKS_PASSED: 3
+EVIDENCE:
+- `python3 -m py_compile brainstem/collector.py` → exit 1: SyntaxError line 12
 ISSUES:
 - CRITICAL: brainstem/collector.py missing collect() function
 - WARNING: No docstring on main() function

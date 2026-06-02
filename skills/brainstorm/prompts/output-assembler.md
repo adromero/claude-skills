@@ -34,6 +34,18 @@ Key files to prioritize:
 4. **Verify decision-log.md**
    Read the existing decision log. Ensure it's complete and well-formatted. If any decisions from the reconciliation phase are missing, note them (but don't modify the file — that's the orchestrator's job).
 
+5. **Self-Review Before Finalizing (mandatory gate)**
+   After assembling `plan.md`, re-read it as a hostile reader and run this checklist. Do NOT return until every box passes — fix the plan in place, then re-check.
+
+   - [ ] **No placeholders**: no `TODO`, `TBD`, `???`, `{curly braces}`, "(fill in)", or hand-wavy "etc." standing in for real content.
+   - [ ] **No contradictions**: no two steps/sections that disagree (e.g. one step assumes a file the plan deletes earlier). Cross-check the architecture, steps, and decisions against each other.
+   - [ ] **No unresolved ambiguity in actionable steps**: every step says specifically *what* to change in *which* files with a *verifiable* acceptance criterion. "Improve error handling" is not actionable; "wrap the DB call in try/except and return 503 on failure" is.
+   - [ ] **Scope is honest**: nothing in the plan exceeds what the user agreed to in the decision log, and nothing the user asked for is silently dropped. Flag scope deltas, don't bury them.
+   - [ ] **Red-team findings are addressed, not ignored**: every High-severity item from the premortem (`12-premortem.md`) and the assumption/scope/feasibility critiques is either reflected in the plan or listed in open-questions.md with a reason. A finding may not simply vanish.
+   - [ ] **Self-contained**: a reader with no access to the artifacts could execute this plan.
+
+   Record the result as a short `## Self-Review` note at the very end of `plan.md` listing what you fixed during this pass (or "Passed clean on first review"). This makes the gate auditable.
+
 ## Output
 
 Write to `{plan_directory}/plan.md`:
@@ -88,6 +100,10 @@ Write to `{plan_directory}/plan.md`:
 ## Open Questions
 
 {Reference to open-questions.md if it exists, or "None — all questions resolved during planning."}
+
+## Self-Review
+
+{What the self-review gate caught and fixed, or "Passed clean on first review." Confirms the plan was checked for placeholders, contradictions, ambiguity, scope honesty, and unaddressed red-team findings.}
 ```
 
 Write to `{plan_directory}/open-questions.md` (only if unresolved items exist):

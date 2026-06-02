@@ -11,8 +11,8 @@ Turn an idea into a rigorous implementation plan through 6 phases:
 2. **Idea Challenge** — Devil's Advocate stress-tests your idea before you invest in planning
 3. **Synthesis** — parallel specialist agents (Architect, Implementer, Domain Expert, Risk Analyst) produce a draft plan
 4. **User Checkpoint** — review and redirect before adversarial review
-5. **Red-Team** — Devil's Advocate, Scope Auditor, and Feasibility Checker attack the draft
-6. **Reconciliation & Output** — merge findings into a polished `plan.md`
+5. **Red-Team** — Devil's Advocate, Scope Auditor, Feasibility Checker, and a Premortem ("assume it already failed") attack the draft; every critique must cite a concrete, checkable referent
+6. **Reconciliation & Output** — merge findings into a polished `plan.md`, gated by a pre-emit self-review checklist (no placeholders / contradictions / ambiguity / scope drift / dropped findings)
 
 Supports seed documents (existing PRDs, RFCs, architecture docs), resume across sessions, and optional code map integration for targeted context.
 
@@ -31,7 +31,7 @@ Flags: `--dry-run`, `--stage=X`, `--skip=X`, `--max-workers=N`, `--no-codemap`
 Launches an independent Opus reviewer agent to critically assess any plan against 6 criteria:
 
 - Goal Alignment, Feasibility, Red-Teaming, Simplicity, Completeness, Security
-- Structured PASS/WARN/FAIL ratings with evidence
+- Anchored 1–5 per-criterion scores (overall readiness gated by the lowest score) with typed, evidence-backed findings
 - Works standalone (`/review-plan path/to/plan.md`) or inline during plan mode
 
 ### `/tdd-fix` — TDD Bug Fix with Smart Routing

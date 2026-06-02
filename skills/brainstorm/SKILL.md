@@ -377,11 +377,24 @@ Read `artifacts/06-draft-plan.md` → `{draft_plan}`.
 **All tiers** (always spawn):
 - `devils-advocate.md` (with `{mode}`: `plan`, `{output_file}`: `07-assumption-challenge.md`) → `artifacts/07-assumption-challenge.md`
 - `scope-auditor.md` → `artifacts/08-scope-audit.md`
+- `premortem.md` → `artifacts/12-premortem.md`
 
 **Feature + System tiers** (also spawn):
 - `feasibility-checker.md` → `artifacts/09-feasibility-check.md`
 
 Fill in template variables. For Devil's Advocate, include `{code_map_summary}` from Phase 0.5 (formatted as the "Codebase Overview" section, or empty string if Phase 0.5 was skipped). Append the Handoff Protocol. **Spawn all in parallel.**
+
+**Critique Validity Rule (append to every red-team agent prompt).** Distinct critics only add value if they fail in distinct ways — three agents that converge on the same generic worries are one critic at triple the cost. Append this block to each red-team prompt before dispatching:
+
+```
+## Critique Validity Rule
+
+Intrinsic critique with no external check can make a plan worse, not better. So:
+1. Every finding MUST cite a concrete, checkable referent — a specific plan step/section, a named file/function/symbol, a command, or a stated assumption you can quote. A finding that names nothing checkable is speculation; drop it or label it explicitly SPECULATIVE and rank it last.
+2. Stay in your lane. Raise only findings that fall under YOUR role's mandate; do not restate generic concerns another critic would obviously also raise.
+3. Prefer falsifiable phrasing: "step 3 assumes X exists, but Y" beats "this seems risky."
+4. It is acceptable — and useful — to conclude the plan is sound on your axis. Do not manufacture findings to look thorough.
+```
 
 ### 2. Handle Handoffs
 
@@ -391,7 +404,7 @@ Check for handoff files after agents return. Spawn continuations if needed.
 
 After ALL red-team agents complete, read `~/.claude/skills/brainstorm/prompts/review-manager.md`. Fill in:
 - `{plan_directory}`
-- `{artifact_list}`: list of red-team artifact files created (07, 08, 09 — only those that exist)
+- `{artifact_list}`: list of red-team artifact files created (07, 08, 09, 12 — only those that exist)
 
 Append the Handoff Protocol. Spawn. It writes `artifacts/10-review-synthesis.md`.
 
@@ -435,7 +448,7 @@ Read `~/.claude/skills/brainstorm/prompts/output-assembler.md`. Fill in:
 - `{plan_directory}`, `{plan_name}`
 
 Append the Handoff Protocol. Spawn. It writes:
-- `plan.md` (in the plan root directory)
+- `plan.md` (in the plan root directory) — including a `## Self-Review` note confirming the mandatory pre-emit checklist (no placeholders / contradictions / ambiguity / scope drift / dropped red-team findings) was run
 - `open-questions.md` (if unresolved items exist)
 - Ensures `decision-log.md` is complete
 
