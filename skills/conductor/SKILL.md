@@ -46,7 +46,7 @@ Before creating stage specs, generate/update the code map for the project. This 
 1. Determine the project root directory (the directory containing the plan file, or the working directory if more appropriate).
 2. Run the code map generator:
    ```
-   bash /home/alfonso/Projects/code-map-generator/run.sh <project_path>
+   $CODEMAP_CMD <project_path>
    ```
    This generates or updates the code map. Output goes to stdout (JSON), logs/errors to stderr.
 3. If the code map generator fails (non-zero exit, missing tool, etc.), log a warning and proceed without code map data. Do NOT halt the build.
@@ -65,7 +65,7 @@ For each extracted stage, create a spec file at `.claude/conductor/stages/{id}.m
 **Populating "Existing Context" (unless `--no-codemap`)**: For each stage, run auto-context selection to identify files relevant to that stage's work:
 
 ```
-bash /home/alfonso/Projects/code-map-generator/run.sh <project_path> --select "<stage title and deliverables summary>" --json
+$CODEMAP_CMD <project_path> --select "<stage title and deliverables summary>" --json
 ```
 
 Parse the JSON output and include the relevant files table and summary in the stage spec's "Existing Context" section (see `references/protocols.md` for the template). If the auto-context command fails for a stage, log a warning and create the spec without the "Existing Context" section.
@@ -127,7 +127,7 @@ When a stage is flagged, spawn an Opus arbiter agent to decide whether the issue
    - `model`: `"opus"`
    - `max_turns`: `15`
    - Prompt: use the Arbiter Prompt Template from `references/protocols.md`
-   - Provide: the stage spec, the red team issues, AND the original plan file (so the arbiter can judge platform-level intent)
+   - Provide: the stage spec, the red team issues, AND the **path** to the plan file. The arbiter reads the plan on demand only if a red-team issue suggests a scope or intent shift — this avoids inlining the full plan into every arbiter call.
 
 2. Process the arbiter result:
    - **ARBITER: SYNTHESIZE** → the arbiter has produced a revised stage spec. Write the updated spec to `.claude/conductor/stages/{id}.md`, clear `red_team_issues`, reset status to `pending` so the stage re-enters the red team queue with the revised spec. Log:
@@ -240,7 +240,7 @@ When a worker Task returns:
      1. Collect `files_created` and `files_modified` from the completed stage's worker result
      2. If there are any files to update, run:
         ```
-        bash /home/alfonso/Projects/code-map-generator/run.sh <project_path> --update-files file1.py file2.py ...
+        $CODEMAP_CMD <project_path> --update-files file1.py file2.py ...
         ```
         passing all created/modified files as arguments.
      3. This re-summarizes only the changed files, keeping the code map current for subsequent workers. The code-map-generator's built-in file locking ensures concurrent stage completions don't corrupt the cache.

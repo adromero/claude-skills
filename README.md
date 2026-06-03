@@ -27,6 +27,20 @@ Execute implementation plans produced by `/brainstorm` (or any structured markdo
 
 Flags: `--dry-run`, `--stage=X`, `--skip=X`, `--max-workers=N`, `--no-codemap`
 
+The pre-execution gate red-teams every stage with Sonnet; flagged stages escalate to an Opus arbiter (SYNTHESIZE / PROCEED / ESCALATE) before any worker runs.
+
+### `/conductor-lite` — Lighter Build Conductor
+A lower-overhead variant of `/conductor` for slices that don't need exhaustive per-stage red-teaming. Same plan parsing, dispatch loop, worker, and verifier — only the audit layer changes:
+
+- **Tiered audit**: a fast Haiku faithfulness check runs on every stage; the full Sonnet red-team fires only when the Haiku tier flags divergence (or on every stage with `--strict`)
+- 2-branch arbiter (SYNTHESIZE / ESCALATE) — drops `/conductor`'s rarely-used PROCEED branch
+- Emits an audit summary so you can tell whether the lite audit was sufficient for the slice
+- Shares state directories with `/conductor` — switch between them on `--resume`
+
+Flags: `--dry-run`, `--stage=X`, `--skip=X`, `--max-workers=N`, `--no-codemap`, `--strict`
+
+Use `/conductor` for high-stakes work where silent correctness bugs are expensive; `/conductor-lite` (or `--strict` for refactor-heavy slices) when the slice and task specs are tight.
+
 ### `/review-plan` — Plan Reviewer
 Launches an independent Opus reviewer agent to critically assess any plan against 6 criteria:
 
@@ -60,8 +74,8 @@ Supporting agents used by the skills above:
 
 | Agent | Used By | Purpose |
 |-------|---------|---------|
-| `build-worker.md` | `/conductor` | Executes stage deliverables with write-ahead logging |
-| `build-verifier.md` | `/conductor` | Read-only verification of completed stages |
+| `build-worker.md` | `/conductor`, `/conductor-lite` | Executes stage deliverables with write-ahead logging |
+| `build-verifier.md` | `/conductor`, `/conductor-lite` | Read-only verification of completed stages |
 | `architecture-planner.md` | Standalone | Multi-session project planning with task breakdown |
 
 ## Installation
